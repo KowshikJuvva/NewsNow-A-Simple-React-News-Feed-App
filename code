@@ -1,0 +1,111 @@
+import React, { useEffect, useState } from "react";
+
+const API_KEY = "YOUR_NEWSAPI_KEY"; // Get it from https://newsapi.org/
+const BASE_URL = "https://newsapi.org/v2/everything?q=";
+
+export default function App() {
+  const [articles, setArticles] = useState([]);
+  const [query, setQuery] = useState("technology");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  // Fetch news when query changes
+  useEffect(() => {
+    const fetchNews = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch(`${BASE_URL}${query}&apiKey=${API_KEY}`);
+        const data = await res.json();
+
+        if (data.status === "ok") {
+          setArticles(data.articles);
+        } else {
+          throw new Error(data.message || "Failed to fetch news");
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchNews();
+  }, [query]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const keyword = e.target.elements.search.value.trim();
+    if (keyword) setQuery(keyword);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 text-gray-800">
+      <header className="bg-white shadow-sm sticky top-0 z-50">
+        <div className="max-w-5xl mx-auto p-4 flex justify-between items-center">
+          <h1 className="text-2xl font-bold text-blue-600">NewsNow 🗞️</h1>
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <input
+              name="search"
+              type="text"
+              placeholder="Search news..."
+              className="border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            />
+            <button
+              type="submit"
+              className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto p-4">
+        {loading && <p className="text-center mt-10 text-blue-500">Loading...</p>}
+        {error && <p className="text-center mt-10 text-red-500">⚠️ {error}</p>}
+
+        {!loading && !error && articles.length === 0 && (
+          <p className="text-center mt-10 text-gray-500">
+            No articles found. Try another keyword!
+          </p>
+        )}
+
+        <div className="grid gap-6 mt-8 sm:grid-cols-2 lg:grid-cols-3">
+          {articles.map((article, index) => (
+            <div
+              key={index}
+              className="bg-white shadow-md rounded-xl overflow-hidden hover:shadow-lg transition"
+            >
+              {article.urlToImage && (
+                <img
+                  src={article.urlToImage}
+                  alt={article.title}
+                  className="w-full h-48 object-cover"
+                />
+              )}
+              <div className="p-4">
+                <h2 className="font-semibold text-lg mb-2">{article.title}</h2>
+                <p className="text-sm text-gray-600 mb-3">
+                  {article.description || "No description available."}
+                </p>
+                <a
+                  href={article.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline text-sm font-medium"
+                >
+                  Read more →
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </main>
+
+      <footer className="text-center text-sm text-gray-500 py-6">
+        © {new Date().getFullYear()} NewsNow. Built with ❤️ using React + Tailwind.
+      </footer>
+    </div>
+  );
+}
